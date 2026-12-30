@@ -8,9 +8,26 @@ st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", la
 st.markdown("""
 <style>
 .block-container { border: 6px solid #0047AB; border-radius: 16px; padding: 2rem 1.8rem !important; margin: 1.5rem auto; background: #FFF; box-shadow: 0 6px 20px rgba(0,71,171,0.18); }
-.kichwa-bluu { color: #0047AB; font-size: 2rem; font-weight: 800; margin-bottom: 0; line-height: 1.2; }
-.maelezo-bluu { color: #1E56A0; font-size: 0.95rem; font-weight: 600; margin: 4px 0 18px 0; }
-div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > button { font-weight: 800 !important; font-size: 0.96rem !important; border-width: 2px !important; border-radius: 10px !important; padding: 0.55rem 1rem !important; box-shadow: 0 3px 8px rgba(0,0,0,0.14) !important; }
+.block-container, .block-container p, .block-container span, .block-container label, .block-container h1, .block-container h2, .block-container h3, .block-container div, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
+    color: #006400 !important;
+    font-weight: 800 !important;
+}
+.kichwa-kijani { color: #006400 !important; font-size: 2rem; font-weight: 900 !important; margin-bottom: 0; line-height: 1.2; }
+.maelezo-kijani { color: #008000 !important; font-size: 0.95rem; font-weight: 800 !important; margin: 4px 0 18px 0; }
+div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > button {
+    font-weight: 900 !important;
+    font-size: 0.96rem !important;
+    border-width: 2px !important;
+    border-radius: 10px !important;
+    padding: 0.55rem 1rem !important;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.14) !important;
+}
+div.stButton > button *, div.stDownloadButton > button *, div.stFormSubmitButton > button * {
+    color: #FFFFFF !important;
+}
+div.stButton > button[kind="secondary"] *, div.stDownloadButton > button[kind="secondary"] * {
+    color: #006400 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -63,13 +80,13 @@ def onyesha_majedwali(df_src, prefix):
         rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
         bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
         html_tbl = k_df.to_html(index=False, border=0)
-        st.markdown(f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;"><div style="color:{rangi};font-weight:800;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div><style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}.{prefix}-{idx} th{{background-color:{rangi};color:#FFF;padding:8px;text-align:left;}}.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#111;}}</style><div class="{prefix}-{idx}">{html_tbl}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;"><div style="color:#006400 !important;font-weight:900;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div><style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}.{prefix}-{idx} th{{background-color:{rangi};color:#FFF !important;font-weight:900;padding:8px;text-align:left;}}.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#006400 !important;font-weight:800;}}</style><div class="{prefix}-{idx}">{html_tbl}</div></div>', unsafe_allow_html=True)
 
 for k_st, d_val in [("wasailiwa", pakia(F_DATA)), ("kumbukumbu", pakia(F_HIFADHI)), ("kazidata", pakia(F_KAZIDATA)), ("u_key", 0), ("ujumbe_mpya", "")]:
     if k_st not in st.session_state: st.session_state[k_st] = d_val
 
-st.markdown('<div class="kichwa-bluu">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
-st.markdown('<div class="maelezo-bluu">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
+st.markdown('<div class="kichwa-kijani">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
+st.markdown('<div class="maelezo-kijani">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
 
 kada_zilizopo = sorted(list({str(m.get("Kada", "")).strip().upper() for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip()}))
 
