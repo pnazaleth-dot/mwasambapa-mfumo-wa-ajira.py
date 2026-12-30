@@ -73,12 +73,21 @@ if "ujumbe_mpya" not in st.session_state: st.session_state.ujumbe_mpya = ""
 st.markdown('<div class="kichwa-bluu">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
 st.markdown('<div class="maelezo-bluu">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
 
+kada_zilizopo = sorted(list({str(m.get("Kada", "")).strip().upper() for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip()}))
+
 with st.container(border=True):
-    st.markdown("**⚙️ Mipangilio ya Usaili (Andika Kada ili kufungua jedwali lake)**")
+    st.markdown("**⚙️ Mipangilio ya Usaili (Chagua Kada iliyokwisha jazwa au andika Mpya)**")
+    chaguo_orodha = ["➕ Andika Kada Mpya..."] + kada_zilizopo
+    chaguo_kada = st.selectbox("📂 Chagua Kada Zilizopo:", chaguo_orodha, index=1 if kada_zilizopo else 0)
+    
     c1, c2, c3 = st.columns([2, 1.5, 1.5])
-    kada = c1.text_input("Andika Jina la Kada:", value="Afisa TEHAMA II", placeholder="Mfano: Afisa Utumishi II", help="Kila kada inafungua jedwali lake peke yake.")
-    tarehe_u = c2.date_input("Chagua Tarehe:", value=date.today(), help="Tarehe usaili ulipofanyika.")
-    pass_mark = c3.number_input("Pass Mark (%):", 1.0, 100.0, 50.0, 1.0, help="Kiwango cha chini cha ufaulu.")
+    if chaguo_kada == "➕ Andika Kada Mpya...":
+        kada = c1.text_input("Andika Jina la Kada Mpya:", value="", placeholder="Mfano: WALIMU, TEHAMA, WAHASIBU")
+    else:
+        kada = c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
+        
+    tarehe_u = c2.date_input("Chagua Tarehe:", value=date.today())
+    pass_mark = c3.number_input("Pass Mark (%):", 1.0, 100.0, 50.0, 1.0)
     t_str = tarehe_u.strftime("%d/%m/%Y")
     kada_safi = kada.strip().upper() or "KADA ISIYOTAJWA"
 
@@ -100,11 +109,11 @@ with t1:
     with st.form("fomu", clear_on_submit=True):
         st.caption(f"Unaingiza taarifa kwenye jedwali la kada: **{kada_safi}**")
         a1, a2 = st.columns(2)
-        namba = a1.text_input("Andika Namba ya Usaili:", placeholder="Mfano: PSRS/2026/001", help="Ingiza namba ya mtahiniwa.")
-        jina = a2.text_input("Andika Jina Kamili:", placeholder="Mfano: JUMA BAKARI JUMA", help="Ingiza majina matatu ya msailiwa.")
+        namba = a1.text_input("Andika Namba ya Usaili:", placeholder="Mfano: PSRS/2026/001")
+        jina = a2.text_input("Andika Jina Kamili:", placeholder="Mfano: JUMA BAKARI JUMA")
         a3, a4 = st.columns(2)
-        jinsia = a3.selectbox("Chagua Jinsia:", ["ME", "KE"], help="ME = Mwanaume, KE = Mwanamke.")
-        alama = a4.number_input("Weka Alama (%):", 0.0, 100.0, 50.0, 0.5, help="Alama kati ya 0 hadi 100.")
+        jinsia = a3.selectbox("Chagua Jinsia:", ["ME", "KE"])
+        alama = a4.number_input("Weka Alama (%):", 0.0, 100.0, 50.0, 0.5)
         if st.form_submit_button(f"➕ Hifadhi Kwenye Jedwali la {kada_safi}", type="primary", use_container_width=True):
             n_s, j_s = namba.strip().upper(), jina.strip().upper()
             if n_s and j_s:
@@ -157,9 +166,8 @@ with t3:
         st.info("Bado hakuna taarifa zilizohifadhiwa. Ukimaliza kuingiza matokeo ya kada, bofya 'Hifadhi Kwenye Kumbukumbu'.")
     else:
         df_k = pd.DataFrame(st.session_state.kumbukumbu)
-        tk = st.text_input("🔍 Tafuta Kwenye Kumbukumbu Zote:", placeholder="Mfano: JUMA, Afisa TEHAMA, au 30/12/2026...")
+        tk = st.text_input("🔍 Tafuta Kwenye Kumbukumbu Zote:", placeholder="Mfano: JUMA, WALIMU, TEHAMA, au 30/12/2026...")
         df_ko = df_k[df_k.apply(lambda r: r.astype(str).str.contains(tk, case=False, regex=False, na=False).any(), axis=1)] if tk else df_k
-        
         if df_ko.empty:
             st.warning("Hakuna matokeo yanayolingana na utafutaji wako.")
         elif "Kada" in df_ko.columns:
