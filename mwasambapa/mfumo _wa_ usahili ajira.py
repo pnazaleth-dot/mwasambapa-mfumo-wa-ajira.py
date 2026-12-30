@@ -7,25 +7,10 @@ st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", la
 
 st.markdown("""
 <style>
-.block-container {
-    border: 6px solid #0047AB;
-    border-radius: 16px;
-    padding: 2rem 1.8rem !important;
-    margin-top: 1.5rem;
-    margin-bottom: 1.5rem;
-    background-color: #FFFFFF;
-    box-shadow: 0 6px 20px rgba(0, 71, 171, 0.18);
-}
-.kichwa-bluu { color: #0047AB; font-size: 2rem; font-weight: 800; margin-bottom: 0px; line-height: 1.2; }
-.maelezo-bluu { color: #1E56A0; font-size: 0.95rem; font-weight: 600; margin-top: 4px; margin-bottom: 18px; }
-div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > button {
-    font-weight: 800 !important;
-    font-size: 0.96rem !important;
-    border-width: 2px !important;
-    border-radius: 10px !important;
-    padding: 0.55rem 1rem !important;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14) !important;
-}
+.block-container { border: 6px solid #0047AB; border-radius: 16px; padding: 2rem 1.8rem !important; margin: 1.5rem auto; background: #FFF; box-shadow: 0 6px 20px rgba(0,71,171,0.18); }
+.kichwa-bluu { color: #0047AB; font-size: 2rem; font-weight: 800; margin-bottom: 0; line-height: 1.2; }
+.maelezo-bluu { color: #1E56A0; font-size: 0.95rem; font-weight: 600; margin: 4px 0 18px 0; }
+div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > button { font-weight: 800 !important; font-size: 0.96rem !important; border-width: 2px !important; border-radius: 10px !important; padding: 0.55rem 1rem !important; box-shadow: 0 3px 8px rgba(0,0,0,0.14) !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -44,16 +29,16 @@ def hifadhi(d, f):
         elif os.path.exists(f): os.remove(f)
     except Exception: pass
 
-def tengeneza_excel_kada(df_w, df_f, kichwa_ripoti):
+def tengeneza_excel_kada(df_w, df_f, kichwa):
     out = io.BytesIO()
     with pd.ExcelWriter(out, engine="openpyxl") as w:
-        pd.DataFrame([[kichwa_ripoti]]).to_excel(w, index=False, header=False, sheet_name="Waliofaulu", startrow=0)
+        pd.DataFrame([[kichwa]]).to_excel(w, index=False, header=False, sheet_name="Waliofaulu", startrow=0)
         df_f.to_excel(w, index=False, sheet_name="Waliofaulu", startrow=2)
-        pd.DataFrame([[kichwa_ripoti]]).to_excel(w, index=False, header=False, sheet_name="Matokeo Yote", startrow=0)
+        pd.DataFrame([[kichwa]]).to_excel(w, index=False, header=False, sheet_name="Matokeo Yote", startrow=0)
         df_w.to_excel(w, index=False, sheet_name="Matokeo Yote", startrow=2)
     return out.getvalue()
 
-def tengeneza_excel_zote(df_k, kichwa_kuu="MATOKEO YA KADA"):
+def tengeneza_excel_zote(df_k, kichwa="MATOKEO YA KADA"):
     out = io.BytesIO()
     with pd.ExcelWriter(out, engine="openpyxl") as w:
         df_k.to_excel(w, index=False, sheet_name="Jumla_Zote")
@@ -63,7 +48,7 @@ def tengeneza_excel_zote(df_k, kichwa_kuu="MATOKEO YA KADA"):
                 base = "".join(c for c in str(k_jina) if c.isalnum() or c == " ").strip()[:24] or f"Kada_{idx}"
                 s_name = base if base not in used else f"{base[:20]}_{idx}"
                 used.add(s_name)
-                pd.DataFrame([[f"{kichwa_kuu}: {k_jina}"]]).to_excel(w, index=False, header=False, sheet_name=s_name, startrow=0)
+                pd.DataFrame([[f"{kichwa}: {k_jina}"]]).to_excel(w, index=False, header=False, sheet_name=s_name, startrow=0)
                 k_df.to_excel(w, index=False, sheet_name=s_name, startrow=2)
     return out.getvalue()
 
@@ -73,18 +58,15 @@ def tengeneza_template():
     with pd.ExcelWriter(out, engine="openpyxl") as w: df_t.to_excel(w, index=False, sheet_name="Kiolezo")
     return out.getvalue()
 
-def onyesha_majedwali_ya_kada(df_source, prefix):
-    for idx, (k_jina, k_df) in enumerate(df_source.groupby("Kada")):
+def onyesha_majedwali(df_src, prefix):
+    for idx, (k_jina, k_df) in enumerate(df_src.groupby("Kada")):
         rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
         bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
         html_tbl = k_df.to_html(index=False, border=0)
         st.markdown(f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;"><div style="color:{rangi};font-weight:800;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div><style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}.{prefix}-{idx} th{{background-color:{rangi};color:#FFF;padding:8px;text-align:left;}}.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#111;}}</style><div class="{prefix}-{idx}">{html_tbl}</div></div>', unsafe_allow_html=True)
 
-if "wasailiwa" not in st.session_state: st.session_state.wasailiwa = pakia(F_DATA)
-if "kumbukumbu" not in st.session_state: st.session_state.kumbukumbu = pakia(F_HIFADHI)
-if "kazidata" not in st.session_state: st.session_state.kazidata = pakia(F_KAZIDATA)
-if "u_key" not in st.session_state: st.session_state.u_key = 0
-if "ujumbe_mpya" not in st.session_state: st.session_state.ujumbe_mpya = ""
+for k_st, d_val in [("wasailiwa", pakia(F_DATA)), ("kumbukumbu", pakia(F_HIFADHI)), ("kazidata", pakia(F_KAZIDATA)), ("u_key", 0), ("ujumbe_mpya", "")]:
+    if k_st not in st.session_state: st.session_state[k_st] = d_val
 
 st.markdown('<div class="kichwa-bluu">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
 st.markdown('<div class="maelezo-bluu">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
@@ -121,47 +103,3 @@ if wasailiwa_kada:
     df_sasa = df_sasa.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
     df_sasa.insert(0, "Nafasi", df_sasa["Alama (%)"].rank(ascending=False, method="min").astype(int))
     df_sasa["Hali"] = df_sasa["Alama (%)"].apply(lambda x: "AMEFAULU" if x >= pass_mark else "AMEFELI")
-
-t1, t2, t3, t4 = st.tabs(["✍️ Ingiza Msailiwa", "📤 Pakia Faili", "🗄️ Kumbukumbu", "🗃️ Kazidata (Condition)"])
-
-with t1:
-    if st.session_state.ujumbe_mpya:
-        st.success(st.session_state.ujumbe_mpya)
-        st.session_state.ujumbe_mpya = ""
-    with st.form("fomu_usaili", clear_on_submit=True):
-        st.caption(f"Jaza taarifa za msailiwa wa kada ya **{kada_safi}** kisha ubofye kuhifadhi.")
-        a1, a2 = st.columns(2)
-        namba = a1.text_input("Namba ya Usaili:", placeholder="Mfano: PSRS/2026/001")
-        jina = a2.text_input("Jina Kamili la Msailiwa:", placeholder="Mfano: JUMA BAKARI JUMA")
-        a3, a4 = st.columns(2)
-        jinsia = a3.selectbox("Jinsia:", ["ME", "KE"])
-        alama = a4.number_input("Alama Aliyopata (%):", 0.0, 100.0, 50.0, 0.5)
-        if st.form_submit_button("➕ Hifadhi Matokeo", type="primary", use_container_width=True):
-            n_s, j_s = namba.strip().upper(), jina.strip().upper()
-            if n_s and j_s:
-                if n_s in {m["Namba"] for m in wasailiwa_kada}: st.error(f"⚠️ Namba **{n_s}** tayari imeshasajiliwa!")
-                else:
-                    st.session_state.wasailiwa.append({"Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia, "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)})
-                    hifadhi(st.session_state.wasailiwa, F_DATA)
-                    st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameingizwa kwenye jedwali la **{kada_safi}**!"
-                    st.rerun()
-            else: st.warning("⚠️ Jaza Namba na Jina la msailiwa.")
-    if not df_sasa.empty:
-        st.markdown(f"**📋 Jedwali la Wasailiwa ({kada_safi} - {len(df_sasa)}):**")
-        st.dataframe(df_sasa, use_container_width=True, hide_index=True)
-
-with t2:
-    b1, b2 = st.columns([2.5, 1.5])
-    b1.info(f"Pakia Excel/CSV yenye safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)** (Kada: **{kada_safi}**)")
-    b2.download_button("📄 Pakua Kiolezo", tengeneza_template(), "Kiolezo_Usaili.xlsx", EXCEL_MIME, use_container_width=True)
-    f_up = st.file_uploader("Chagua faili:", type=["csv", "xlsx"], key=f"up_{st.session_state.u_key}")
-    if f_up is not None:
-        try:
-            df_u = pd.read_csv(f_up) if f_up.name.endswith(".csv") else pd.read_excel(f_up)
-            df_u.columns = df_u.columns.str.strip()
-            if {"Namba", "Jina Kamili", "Alama (%)"}.issubset(df_u.columns):
-                df_u["Jinsia"] = "-" if "Jinsia" not in df_u.columns else df_u["Jinsia"].fillna("-").astype(str).str.strip().str.upper()
-                df_u = df_u.dropna(subset=["Namba", "Jina Kamili"]).drop_duplicates(subset=["Namba"])
-                df_u["Namba"] = df_u["Namba"].astype(str).str.strip().str.upper()
-                df_u["Jina Kamili"] = df_u["Jina Kamili"].astype(str).str.strip().str.upper()
-                df_u["Alama (%)"] = pd.to_numeric(df_u["Alama (%)"].astype(str).str.replace("%", "", regex=False).str.strip(), errors="coerce").fillna(0.0).clip(0.0, 100.0)
