@@ -22,11 +22,29 @@ div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > b
     padding: 0.55rem 1rem !important;
     box-shadow: 0 3px 8px rgba(0,0,0,0.14) !important;
 }
-div.stButton > button *, div.stDownloadButton > button *, div.stFormSubmitButton > button * {
-    color: #FFFFFF !important;
+div.stButton > button *, div.stDownloadButton > button *, div.stFormSubmitButton > button * { color: #FFFFFF !important; }
+div.stButton > button[kind="secondary"] *, div.stDownloadButton > button[kind="secondary"] * { color: #006400 !important; }
+/* Mitindo ya Vichupo (Tabs) kuwa Vitufe Vyeusi (Black Buttons) */
+div[data-baseweb="tab-list"] {
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 10px !important;
 }
-div.stButton > button[kind="secondary"] *, div.stDownloadButton > button[kind="secondary"] * {
-    color: #006400 !important;
+button[data-baseweb="tab"] {
+    background-color: #111111 !important;
+    border: 2px solid #000000 !important;
+    border-radius: 10px !important;
+    padding: 10px 16px !important;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.25) !important;
+}
+button[data-baseweb="tab"] * {
+    color: #FFFFFF !important;
+    font-weight: 900 !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+    background-color: #000000 !important;
+    border: 3px solid #008000 !important;
+    transform: translateY(-1px);
 }
 </style>
 """, unsafe_allow_html=True)
