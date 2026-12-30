@@ -50,13 +50,11 @@ def tengeneza_excel_kumbukumbu_zote(df_k):
     with pd.ExcelWriter(out, engine="openpyxl") as w:
         df_k.to_excel(w, index=False, sheet_name="Jumla_Zote")
         if "Kada" in df_k.columns:
-            used_names = {"Jumla_Zote"}
+            used = {"Jumla_Zote"}
             for idx, (k_jina, k_df) in enumerate(df_k.groupby("Kada"), start=1):
-                base_name = "".join(c for c in str(k_jina) if c.isalnum() or c == " ").strip()[:24] or f"Kada_{idx}"
-                s_name = base_name
-                if s_name in used_names:
-                    s_name = f"{base_name[:20]}_{idx}"
-                used_names.add(s_name)
+                base = "".join(c for c in str(k_jina) if c.isalnum() or c == " ").strip()[:24] or f"Kada_{idx}"
+                s_name = base if base not in used else f"{base[:20]}_{idx}"
+                used.add(s_name)
                 pd.DataFrame([[f"MATOKEO YA KADA: {k_jina}"]]).to_excel(w, index=False, header=False, sheet_name=s_name, startrow=0)
                 k_df.to_excel(w, index=False, sheet_name=s_name, startrow=2)
     return out.getvalue()
@@ -76,7 +74,7 @@ st.markdown('<div class="kichwa-bluu">📋 Mfumo wa Kupanga Matokeo ya Usaili</d
 st.markdown('<div class="maelezo-bluu">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
 
 with st.container(border=True):
-    st.markdown("**⚙️ Mipangilio ya Usaili (Chagua au andika Kada ili kufungua jedwali lake)**")
+    st.markdown("**⚙️ Mipangilio ya Usaili (Andika Kada ili kufungua jedwali lake)**")
     c1, c2, c3 = st.columns([2, 1.5, 1.5])
     kada = c1.text_input("Andika Jina la Kada:", value="Afisa TEHAMA II", placeholder="Mfano: Afisa Utumishi II", help="Kila kada inafungua jedwali lake peke yake.")
     tarehe_u = c2.date_input("Chagua Tarehe:", value=date.today(), help="Tarehe usaili ulipofanyika.")
@@ -107,22 +105,16 @@ with t1:
         a3, a4 = st.columns(2)
         jinsia = a3.selectbox("Chagua Jinsia:", ["ME", "KE"], help="ME = Mwanaume, KE = Mwanamke.")
         alama = a4.number_input("Weka Alama (%):", 0.0, 100.0, 50.0, 0.5, help="Alama kati ya 0 hadi 100.")
-        
         if st.form_submit_button(f"➕ Hifadhi Kwenye Jedwali la {kada_safi}", type="primary", use_container_width=True):
             n_s, j_s = namba.strip().upper(), jina.strip().upper()
             if n_s and j_s:
-                if n_s in {m["Namba"] for m in wasailiwa_kada}:
-                    st.error(f"⚠️ Namba **{n_s}** tayari ipo kwenye jedwali la **{kada_safi}**!")
+                if n_s in {m["Namba"] for m in wasailiwa_kada}: st.error(f"⚠️ Namba **{n_s}** tayari ipo kwenye kada hii!")
                 else:
-                    st.session_state.wasailiwa.append({
-                        "Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia,
-                        "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)
-                    })
+                    st.session_state.wasailiwa.append({"Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia, "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)})
                     hifadhi(st.session_state.wasailiwa, F_DATA)
                     st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameongezwa kwenye jedwali la **{kada_safi}**!"
                     st.rerun()
-            else:
-                st.warning("⚠️ Tafadhali jaza Namba na Jina Kamili kwanza.")
+            else: st.warning("⚠️ Jaza Namba na Jina Kamili kwanza.")
 
     if st.session_state.ujumbe_mpya:
         st.success(st.session_state.ujumbe_mpya)
@@ -160,7 +152,7 @@ with t2:
         except Exception as e: st.error(f"Hitilafu: {e}")
 
 with t3:
-    st.subheader("🗄️ Kumbukumbu Zilizohifadhiwa (Kila Kada na Jedwali Lake)")
+    st.subheader("🗄️ Kumbukumbu (Fremu ya Bluu na Zambarau Kila Kada)")
     if not st.session_state.kumbukumbu:
         st.info("Bado hakuna taarifa zilizohifadhiwa. Ukimaliza kuingiza matokeo ya kada, bofya 'Hifadhi Kwenye Kumbukumbu'.")
     else:
@@ -171,10 +163,7 @@ with t3:
         if df_ko.empty:
             st.warning("Hakuna matokeo yanayolingana na utafutaji wako.")
         elif "Kada" in df_ko.columns:
-            for k_jina, k_df in df_ko.groupby("Kada"):
-                with st.container(border=True):
-                    st.markdown(f"**📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)**")
-                    st.dataframe(k_df, use_container_width=True, hide_index=True)
-        else:
-            st.dataframe(df_ko, use_container_width=True, hide_index=True)
-        
+            for idx, (k_jina, k_df) in enumerate(df_ko.groupby("Kada")):
+                rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
+                bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
+                html_tbl = k_df.to_html(index=False, border=0)
