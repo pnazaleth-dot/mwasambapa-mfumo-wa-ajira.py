@@ -18,10 +18,18 @@ st.markdown("""
 }
 .kichwa-bluu { color: #0047AB; font-size: 2rem; font-weight: 800; margin-bottom: 0px; line-height: 1.2; }
 .maelezo-bluu { color: #1E56A0; font-size: 0.95rem; font-weight: 600; margin-top: 4px; margin-bottom: 18px; }
+div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > button {
+    font-weight: 800 !important;
+    font-size: 0.96rem !important;
+    border-width: 2px !important;
+    border-radius: 10px !important;
+    padding: 0.55rem 1rem !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14) !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
-F_DATA, F_HIFADHI = "matokeo_usaili.csv", "kumbukumbu_zote.csv"
+F_DATA, F_HIFADHI, F_KAZIDATA = "matokeo_usaili.csv", "kumbukumbu_zote.csv", "kazidata_ufaulu.csv"
 EXCEL_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 def pakia(f):
@@ -45,7 +53,7 @@ def tengeneza_excel_kada(df_w, df_f, kichwa_ripoti):
         df_w.to_excel(w, index=False, sheet_name="Matokeo Yote", startrow=2)
     return out.getvalue()
 
-def tengeneza_excel_kumbukumbu_zote(df_k):
+def tengeneza_excel_zote(df_k, kichwa_kuu="MATOKEO YA KADA"):
     out = io.BytesIO()
     with pd.ExcelWriter(out, engine="openpyxl") as w:
         df_k.to_excel(w, index=False, sheet_name="Jumla_Zote")
@@ -55,7 +63,7 @@ def tengeneza_excel_kumbukumbu_zote(df_k):
                 base = "".join(c for c in str(k_jina) if c.isalnum() or c == " ").strip()[:24] or f"Kada_{idx}"
                 s_name = base if base not in used else f"{base[:20]}_{idx}"
                 used.add(s_name)
-                pd.DataFrame([[f"MATOKEO YA KADA: {k_jina}"]]).to_excel(w, index=False, header=False, sheet_name=s_name, startrow=0)
+                pd.DataFrame([[f"{kichwa_kuu}: {k_jina}"]]).to_excel(w, index=False, header=False, sheet_name=s_name, startrow=0)
                 k_df.to_excel(w, index=False, sheet_name=s_name, startrow=2)
     return out.getvalue()
 
@@ -65,8 +73,16 @@ def tengeneza_template():
     with pd.ExcelWriter(out, engine="openpyxl") as w: df_t.to_excel(w, index=False, sheet_name="Kiolezo")
     return out.getvalue()
 
+def onyesha_majedwali_ya_kada(df_source, prefix):
+    for idx, (k_jina, k_df) in enumerate(df_source.groupby("Kada")):
+        rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
+        bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
+        html_tbl = k_df.to_html(index=False, border=0)
+        st.markdown(f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;"><div style="color:{rangi};font-weight:800;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div><style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}.{prefix}-{idx} th{{background-color:{rangi};color:#FFF;padding:8px;text-align:left;}}.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#111;}}</style><div class="{prefix}-{idx}">{html_tbl}</div></div>', unsafe_allow_html=True)
+
 if "wasailiwa" not in st.session_state: st.session_state.wasailiwa = pakia(F_DATA)
 if "kumbukumbu" not in st.session_state: st.session_state.kumbukumbu = pakia(F_HIFADHI)
+if "kazidata" not in st.session_state: st.session_state.kazidata = pakia(F_KAZIDATA)
 if "u_key" not in st.session_state: st.session_state.u_key = 0
 if "ujumbe_mpya" not in st.session_state: st.session_state.ujumbe_mpya = ""
 
@@ -85,13 +101,10 @@ with st.container(border=True):
         if col_del.button("🗑️ Ondoa Kada Hii", use_container_width=True):
             st.session_state.wasailiwa = [m for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip().upper() != chaguo_kada]
             hifadhi(st.session_state.wasailiwa, F_DATA)
-            st.session_state.ujumbe_mpya = f"🗑️ Kada ya **{chaguo_kada}** imeondolewa kikamilifu!"
+            st.session_state.ujumbe_mpya = f"🗑️ Kada ya **{chaguo_kada}** imeondolewa!"
             st.rerun()
     c1, c2, c3 = st.columns([2, 1.5, 1.5])
-    if chaguo_kada == "➕ Andika Kada Mpya...":
-        kada = c1.text_input("Andika Jina la Kada Mpya:", value="Afisa TEHAMA II", placeholder="Mfano: WALIMU, TEHAMA")
-    else:
-        kada = c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
+    kada = c1.text_input("Andika Jina la Kada Mpya:", value="Afisa TEHAMA II", placeholder="Mfano: WALIMU, TEHAMA") if chaguo_kada == "➕ Andika Kada Mpya..." else c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
     tarehe_u = c2.date_input("Chagua Tarehe:", value=date.today())
     pass_mark = c3.number_input("Alama ya Ufaulu (%):", 1.0, 100.0, 50.0, 1.0)
     t_str = tarehe_u.strftime("%d/%m/%Y")
@@ -109,16 +122,16 @@ if wasailiwa_kada:
     df_sasa.insert(0, "Nafasi", df_sasa["Alama (%)"].rank(ascending=False, method="min").astype(int))
     df_sasa["Hali"] = df_sasa["Alama (%)"].apply(lambda x: "AMEFAULU" if x >= pass_mark else "AMEFELI")
 
-t1, t2, t3 = st.tabs(["✍️ Ingiza Msailiwa Mmoja", "📤 Pakia Faili (Excel / CSV)", "🗄️ Kumbukumbu (Kila Kada)"])
+t1, t2, t3, t4 = st.tabs(["✍️ Ingiza Msailiwa", "📤 Pakia Faili", "🗄️ Kumbukumbu", "🗃️ Kazidata (Condition)"])
 
 with t1:
     if st.session_state.ujumbe_mpya:
         st.success(st.session_state.ujumbe_mpya)
         st.session_state.ujumbe_mpya = ""
     with st.form("fomu_usaili", clear_on_submit=True):
-        st.caption(f"Jaza taarifa za msailiwa mmoja wa kada ya **{kada_safi}** kisha ubofye kuhifadhi.")
+        st.caption(f"Jaza taarifa za msailiwa wa kada ya **{kada_safi}** kisha ubofye kuhifadhi.")
         a1, a2 = st.columns(2)
-        namba = a1.text_input("Namba ya Usaili (Index/PSRS No):", placeholder="Mfano: PSRS/2026/001")
+        namba = a1.text_input("Namba ya Usaili:", placeholder="Mfano: PSRS/2026/001")
         jina = a2.text_input("Jina Kamili la Msailiwa:", placeholder="Mfano: JUMA BAKARI JUMA")
         a3, a4 = st.columns(2)
         jinsia = a3.selectbox("Jinsia:", ["ME", "KE"])
@@ -126,22 +139,20 @@ with t1:
         if st.form_submit_button("➕ Hifadhi Matokeo", type="primary", use_container_width=True):
             n_s, j_s = namba.strip().upper(), jina.strip().upper()
             if n_s and j_s:
-                if n_s in {m["Namba"] for m in wasailiwa_kada}:
-                    st.error(f"⚠️ Namba ya usaili **{n_s}** tayari imeshasajiliwa!")
+                if n_s in {m["Namba"] for m in wasailiwa_kada}: st.error(f"⚠️ Namba **{n_s}** tayari imeshasajiliwa!")
                 else:
                     st.session_state.wasailiwa.append({"Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia, "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)})
                     hifadhi(st.session_state.wasailiwa, F_DATA)
-                    st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameingizwa kikamilifu kwenye jedwali la **{kada_safi}**!"
+                    st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameingizwa kwenye jedwali la **{kada_safi}**!"
                     st.rerun()
-            else:
-                st.warning("⚠️ Tafadhali jaza Namba na Jina la msailiwa.")
+            else: st.warning("⚠️ Jaza Namba na Jina la msailiwa.")
     if not df_sasa.empty:
-        st.markdown(f"**📋 Jedwali la Wasailiwa Walioingizwa ({kada_safi} - {len(df_sasa)}):**")
+        st.markdown(f"**📋 Jedwali la Wasailiwa ({kada_safi} - {len(df_sasa)}):**")
         st.dataframe(df_sasa, use_container_width=True, hide_index=True)
 
 with t2:
     b1, b2 = st.columns([2.5, 1.5])
-    b1.info(f"Pakia faili la **Excel (.xlsx)** au **CSV (.csv)** lenye safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)** (Kada: **{kada_safi}**)")
+    b1.info(f"Pakia Excel/CSV yenye safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)** (Kada: **{kada_safi}**)")
     b2.download_button("📄 Pakua Kiolezo", tengeneza_template(), "Kiolezo_Usaili.xlsx", EXCEL_MIME, use_container_width=True)
     f_up = st.file_uploader("Chagua faili:", type=["csv", "xlsx"], key=f"up_{st.session_state.u_key}")
     if f_up is not None:
@@ -154,24 +165,3 @@ with t2:
                 df_u["Namba"] = df_u["Namba"].astype(str).str.strip().str.upper()
                 df_u["Jina Kamili"] = df_u["Jina Kamili"].astype(str).str.strip().str.upper()
                 df_u["Alama (%)"] = pd.to_numeric(df_u["Alama (%)"].astype(str).str.replace("%", "", regex=False).str.strip(), errors="coerce").fillna(0.0).clip(0.0, 100.0)
-                if "Tarehe" not in df_u.columns: df_u["Tarehe"] = t_str
-                df_u["Kada"] = kada_safi
-                wapya = df_u[~df_u["Namba"].isin({m["Namba"] for m in wasailiwa_kada})]
-                if not wapya.empty:
-                    st.session_state.wasailiwa.extend(wapya[["Namba", "Jina Kamili", "Jinsia", "Kada", "Tarehe", "Alama (%)"]].to_dict("records"))
-                    hifadhi(st.session_state.wasailiwa, F_DATA)
-                    st.session_state.u_key += 1
-                    st.rerun()
-                else:
-                    st.warning("⚠️ Hakuna wasailiwa wapya; namba zote kwenye faili tayari zipo kwenye mfumo.")
-            else:
-                st.error("⚠️ Faili halina safu sahihi (Lazima liwe na: Namba, Jina Kamili, Alama (%)).")
-        except Exception as e:
-            st.error(f"Hitilafu ya kusoma faili: {e}")
-
-with t3:
-    st.subheader("🗄️ Kumbukumbu (Fremu ya Bluu na Zambarau Kila Kada)")
-    if not st.session_state.kumbukumbu:
-        st.info("Bado hakuna taarifa zilizohifadhiwa. Ukimaliza kuingiza matokeo ya kada, bofya 'Hifadhi Kwenye Kumbukumbu'.")
-    else:
-        df_k = pd.DataFrame(st.session_state.kumbukumbu)
