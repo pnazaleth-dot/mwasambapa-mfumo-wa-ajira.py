@@ -76,13 +76,22 @@ st.markdown('<div class="maelezo-bluu">✨ Paul MWASAMBAPA designer | Mfumo wa K
 kada_zilizopo = sorted(list({str(m.get("Kada", "")).strip().upper() for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip()}))
 
 with st.container(border=True):
-    st.markdown("**⚙️ Mipangilio ya Usaili (Chagua Kada iliyokwisha jazwa au andika Mpya)**")
+    st.markdown("**⚙️ Mipangilio ya Usaili (Chagua Kada, Andika Mpya au Ondoa Kada)**")
+    col_sel, col_del = st.columns([3, 1.3])
     chaguo_orodha = ["➕ Andika Kada Mpya..."] + kada_zilizopo
-    chaguo_kada = st.selectbox("📂 Chagua Kada Zilizopo:", chaguo_orodha, index=1 if kada_zilizopo else 0)
+    chaguo_kada = col_sel.selectbox("📂 Chagua Kada Zilizopo:", chaguo_orodha, index=1 if kada_zilizopo else 0)
+    
+    if chaguo_kada != "➕ Andika Kada Mpya...":
+        col_del.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        if col_del.button("🗑️ Ondoa Kada Hii", use_container_width=True):
+            st.session_state.wasailiwa = [m for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip().upper() != chaguo_kada]
+            hifadhi(st.session_state.wasailiwa, F_DATA)
+            st.session_state.ujumbe_mpya = f"🗑️ Kada ya **{chaguo_kada}** imeondolewa kikamilifu!"
+            st.rerun()
     
     c1, c2, c3 = st.columns([2, 1.5, 1.5])
     if chaguo_kada == "➕ Andika Kada Mpya...":
-        kada = c1.text_input("Andika Jina la Kada Mpya:", value="", placeholder="Mfano: WALIMU, TEHAMA, WAHASIBU")
+        kada = c1.text_input("Andika Jina la Kada Mpya:", value="", placeholder="Mfano: WALIMU, TEHAMA")
     else:
         kada = c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
         
@@ -106,6 +115,10 @@ if wasailiwa_kada:
 t1, t2, t3 = st.tabs(["✍️ Ingiza Msailiwa", "📤 Pakia Faili (Excel/CSV)", "🗄️ Kumbukumbu (Kila Kada)"])
 
 with t1:
+    if st.session_state.ujumbe_mpya:
+        st.success(st.session_state.ujumbe_mpya)
+        st.session_state.ujumbe_mpya = ""
+
     with st.form("fomu", clear_on_submit=True):
         st.caption(f"Unaingiza taarifa kwenye jedwali la kada: **{kada_safi}**")
         a1, a2 = st.columns(2)
@@ -124,10 +137,6 @@ with t1:
                     st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameongezwa kwenye jedwali la **{kada_safi}**!"
                     st.rerun()
             else: st.warning("⚠️ Jaza Namba na Jina Kamili kwanza.")
-
-    if st.session_state.ujumbe_mpya:
-        st.success(st.session_state.ujumbe_mpya)
-        st.session_state.ujumbe_mpya = ""
 
     if not df_sasa.empty:
         st.markdown(f"**📋 Jedwali la Kada: {kada_safi} ({len(df_sasa)}):**")
@@ -166,12 +175,6 @@ with t3:
         st.info("Bado hakuna taarifa zilizohifadhiwa. Ukimaliza kuingiza matokeo ya kada, bofya 'Hifadhi Kwenye Kumbukumbu'.")
     else:
         df_k = pd.DataFrame(st.session_state.kumbukumbu)
-        tk = st.text_input("🔍 Tafuta Kwenye Kumbukumbu Zote:", placeholder="Mfano: JUMA, WALIMU, TEHAMA, au 30/12/2026...")
+        tk = st.text_input("🔍 Tafuta Kwenye Kumbukumbu Zote:", placeholder="Mfano: JUMA, WALIMU, TEHAMA...")
         df_ko = df_k[df_k.apply(lambda r: r.astype(str).str.contains(tk, case=False, regex=False, na=False).any(), axis=1)] if tk else df_k
         if df_ko.empty:
-            st.warning("Hakuna matokeo yanayolingana na utafutaji wako.")
-        elif "Kada" in df_ko.columns:
-            for idx, (k_jina, k_df) in enumerate(df_ko.groupby("Kada")):
-                rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
-                bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
-                html_tbl = k_df.to_html(index=False, border=0)
