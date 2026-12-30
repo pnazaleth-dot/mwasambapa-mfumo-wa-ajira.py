@@ -27,7 +27,7 @@ def pakia():
                 return df.to_dict("records")
         except Exception:
             pass
-    return []
+    return list()
 
 def hifadhi(data):
     if len(data) > 0:
