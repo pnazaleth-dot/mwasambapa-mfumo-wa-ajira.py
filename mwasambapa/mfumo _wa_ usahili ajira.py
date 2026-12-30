@@ -5,6 +5,18 @@ import io
 
 st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", layout="centered")
 
+# Muundo wa Fremu Nzito ya Bluu (Bold Blue Frame)
+st.markdown("""
+    <style>
+    .stApp {
+        border: 8px solid #0047AB;
+        border-radius: 15px;
+        margin: 10px;
+        box-shadow: 0 4px 15px rgba(0, 71, 171, 0.25);
+    }
+    </style>
+""", unsafe_allow_html=True)
+
 F_DATA = "matokeo_usaili.csv"
 
 def pakia():
@@ -26,12 +38,34 @@ def hifadhi(data):
 def tengeneza_excel(df_wote, df_faulu, kada):
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df_faulu.to_excel(writer, index=False, sheet_name="Waliofaulu")
-        df_wote.to_excel(writer, index=False, sheet_name="Matokeo Yote")
+        pd.DataFrame([[f"MATOKEO YA USAILI - {kada.upper()}"]]).to_excel(
+            writer, index=False, header=False, sheet_name="Waliofaulu", startrow=0
+        )
+        df_faulu.to_excel(writer, index=False, sheet_name="Waliofaulu", startrow=2)
+        
+        pd.DataFrame([[f"MATOKEO YOTE YA USAILI - {kada.upper()}"]]).to_excel(
+            writer, index=False, header=False, sheet_name="Matokeo Yote", startrow=0
+        )
+        df_wote.to_excel(writer, index=False, sheet_name="Matokeo Yote", startrow=2)
+    return output.getvalue()
+
+def tengeneza_template():
+    df_temp = pd.DataFrame({
+        "Namba": ["PSRS/2026/001", "PSRS/2026/002"],
+        "Jina Kamili": ["JUMA BAKARI JUMA", "NEEMA JOHN PETER"],
+        "Jinsia": ["ME", "KE"],
+        "Alama (%)": [78.5, 45.0]
+    })
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        df_temp.to_excel(writer, index=False, sheet_name="Kiolezo")
     return output.getvalue()
 
 if "wasailiwa" not in st.session_state:
     st.session_state.wasailiwa = pakia()
+
+if "uploader_key" not in st.session_state:
+    st.session_state.uploader_key = 0
 
 st.title("📋 Mfumo wa Kupanga Matokeo ya Usaili")
 st.caption("✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)")
@@ -59,8 +93,7 @@ with tab1:
             jina_safi = jina.strip().upper()
             
             if namba_safi and jina_safi:
-                # Kagua kama namba ya usaili tayari ipo
-                namba_zilizopo = [m["Namba"] for m in st.session_state.wasailiwa]
+                namba_zilizopo = {m["Namba"] for m in st.session_state.wasailiwa}
                 if namba_safi in namba_zilizopo:
                     st.error(f"⚠️ Namba ya usaili **{namba_safi}** tayari imeshasajiliwa!")
                 else:
@@ -71,27 +104,53 @@ with tab1:
                         "Alama (%)": float(alama)
                     })
                     hifadhi(st.session_state.wasailiwa)
-                    st.success(f"✅ {jina_safi} ameingizwa kikamilifu!")
+                    st.toast(f"✅ {jina_safi} ameingizwa kikamilifu!")
                     st.rerun()
             else:
                 st.warning("⚠️ Tafadhali jaza Namba na Jina la msailiwa.")
 
 with tab2:
-    st.info("Pakia faili la **Excel (.xlsx)** au **CSV (.csv)** lenye vichwa vya safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)**")
-    faili_pakia = st.file_uploader("Chagua faili:", type=["csv", "xlsx"])
+    col_info, col_temp = st.columns([3, 1])
+    col_info.info("Pakia faili lenye safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)**")
+    col_temp.download_button(
+        label="📄 Pakua Kiolezo",
+        data=tengeneza_template(),
+        file_name="Kiolezo_Usaili.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        use_container_width=True
+    )
+
+    faili_pakia = st.file_uploader(
+        "Chagua faili la Excel au CSV:", 
+        type=["csv", "xlsx"], 
+        key=f"uploader_{st.session_state.uploader_key}"
+    )
+    
     if faili_pakia is not None:
         try:
             if faili_pakia.name.endswith(".csv"):
                 df_up = pd.read_csv(faili_pakia)
             else:
                 df_up = pd.read_excel(faili_pakia)
+            
+            df_up.columns = df_up.columns.str.strip()
                 
             if {"Namba", "Jina Kamili", "Alama (%)"}.issubset(df_up.columns):
                 if "Jinsia" not in df_up.columns:
                     df_up["Jinsia"] = "-"
+                else:
+                    df_up["Jinsia"] = df_up["Jinsia"].fillna("-").astype(str).str.strip().str.upper()
                 
+                df_up = df_up.dropna(subset=["Namba", "Jina Kamili"])
                 df_up["Namba"] = df_up["Namba"].astype(str).str.strip().str.upper()
                 df_up["Jina Kamili"] = df_up["Jina Kamili"].astype(str).str.strip().str.upper()
+                
+                df_up["Alama (%)"] = (
+                    df_up["Alama (%)"].astype(str).str.replace("%", "", regex=False).str.strip()
+                )
+                df_up["Alama (%)"] = pd.to_numeric(df_up["Alama (%)"], errors="coerce").fillna(0.0).clip(0.0, 100.0)
+                
+                df_up = df_up.drop_duplicates(subset=["Namba"], keep="first")
                 
                 namba_zilizopo = {m["Namba"] for m in st.session_state.wasailiwa}
                 wapya = df_up[~df_up["Namba"].isin(namba_zilizopo)]
@@ -99,7 +158,8 @@ with tab2:
                 if not wapya.empty:
                     st.session_state.wasailiwa.extend(wapya[["Namba", "Jina Kamili", "Jinsia", "Alama (%)"]].to_dict("records"))
                     hifadhi(st.session_state.wasailiwa)
-                    st.success(f"✅ Wasailiwa wapya {len(wapya)} wamepakiwa kikamilifu!")
+                    st.session_state.uploader_key += 1
+                    st.toast(f"✅ Wasailiwa wapya {len(wapya)} wamepakiwa!")
                     st.rerun()
                 else:
                     st.warning("⚠️ Hakuna wasailiwa wapya; namba zote kwenye faili tayari zipo kwenye mfumo.")
@@ -117,7 +177,6 @@ else:
     df = pd.DataFrame(st.session_state.wasailiwa)
     df["Alama (%)"] = pd.to_numeric(df["Alama (%)"], errors="coerce").fillna(0.0)
     
-    # Panga kuanzia alama ya juu kwenda chini (Ranking inayozingatia wanaolingana alama)
     df = df.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
     df.insert(0, "Nafasi", df["Alama (%)"].rank(ascending=False, method="min").astype(int))
     df["Hali"] = df["Alama (%)"].apply(lambda x: "AMEFAULU" if x >= pass_mark else "AMEFELI")
@@ -132,15 +191,25 @@ else:
     m2.metric("Waliofaulu (✅)", len(waliofaulu))
     m3.metric("Waliofeli (❌)", len(waliofeli))
 
+    # Sehemu ya Kutafuta Msailiwa Haraka
+    tafuta = st.text_input("🔍 Tafuta msailiwa kwa Jina au Namba:", placeholder="Andika hapa kutafuta...")
+    if tafuta:
+        df_onyesha = df[
+            df["Jina Kamili"].str.contains(tafuta.upper(), na=False) | 
+            df["Namba"].str.contains(tafuta.upper(), na=False)
+        ]
+    else:
+        df_onyesha = df
+
     # Vichupo vya kuangalia matokeo
     t_wote, t_faulu, t_feli = st.tabs([
-        f"📋 Orodha Kuu ({len(df)})", 
+        f"📋 Orodha Kuu ({len(df_onyesha)})", 
         f"✅ Waliofaulu ({len(waliofaulu)})", 
         f"❌ Waliofeli ({len(waliofeli)})"
     ])
 
     with t_wote:
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df_onyesha, use_container_width=True, hide_index=True)
     with t_faulu:
         st.dataframe(waliofaulu, use_container_width=True, hide_index=True)
     with t_feli:
@@ -157,7 +226,7 @@ else:
 
     # Vitufe vya Kupakua Excel na Kufuta Orodha Yote
     st.subheader("📥 Pakua Ripoti")
-    jina_faili_safi = kada.strip().replace(" ", "_")
+    jina_faili_safi = "".join(c if c.isalnum() or c in (" ", "_") else "" for c in kada).strip().replace(" ", "_") or "Usaili"
     excel_data = tengeneza_excel(df, waliofaulu, kada)
     
     st.download_button(
@@ -169,7 +238,5 @@ else:
         type="primary"
     )
 
-    if st.button("🗑️ Futa Orodha Yote Kuanza Upya", use_container_width=True):
-        st.session_state.wasailiwa = []
-        hifadhi([])
-        st.rerun()
+    # Uthibitisho kabla ya kufuta orodha yote
+    with st.expander("🗑️ Futa Orodha Yote Kuanza Upya"):
