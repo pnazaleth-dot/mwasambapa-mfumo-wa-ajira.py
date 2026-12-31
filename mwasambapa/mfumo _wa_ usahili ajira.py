@@ -3,7 +3,12 @@ import pandas as pd
 import os, io
 from datetime import date
 
-st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", layout="centered")
+st.set_page_config(
+    page_title="Mfumo wa Matokeo ya Usaili",
+    page_icon="📋",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
 st.markdown("""
 <style>
@@ -102,6 +107,51 @@ def onyesha_majedwali(df_src, prefix):
 for k_st, d_val in [("wasailiwa", pakia(F_DATA)), ("kumbukumbu", pakia(F_HIFADHI)), ("kazidata", pakia(F_KAZIDATA)), ("u_key", 0), ("ujumbe_mpya", "")]:
     if k_st not in st.session_state: st.session_state[k_st] = d_val
 
+# ================= SEHEMU YA KUSHOTO: PROFILE & DASHBOARD =================
+with st.sidebar:
+    st.markdown("## 👤 Wasifu (Profile)")
+    picha_prof = st.file_uploader("Badili Picha ya Wasifu:", type=["png", "jpg", "jpeg"], key="prof_pic")
+    if picha_prof is not None:
+        st.image(picha_prof, width=110)
+    else:
+        st.markdown(
+            '<div style="width:85px;height:85px;border-radius:50%;background:#0047AB;color:#FFF !important;'
+            'display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin-bottom:8px;">👨‍💼</div>',
+            unsafe_allow_html=True
+        )
+    jina_msimamizi = st.text_input("Jina la Msimamizi:", value="Paul MWASAMBAPA")
+    cheo_msimamizi = st.text_input("Cheo / Idara:", value="Mchambuzi wa Usaili (PSRS)")
+    st.caption(f"🟢 **Mtumiaji:** {jina_msimamizi} ({cheo_msimamizi})")
+
+    st.divider()
+
+    st.markdown("## 📊 Dashibodi ya Jumla")
+    if not st.session_state.wasailiwa:
+        st.info("Bado hakuna takwimu. Ingiza wasailiwa ili kuona dashibodi.")
+    else:
+        df_dash = pd.DataFrame(st.session_state.wasailiwa)
+        df_dash["Alama (%)"] = pd.to_numeric(df_dash["Alama (%)"], errors="coerce").fillna(0.0)
+        if "Kada" not in df_dash.columns:
+            df_dash["Kada"] = "KADA"
+
+        jumla_kada = df_dash["Kada"].nunique()
+        jumla_watu = len(df_dash)
+        waliofaulu_jumla = len(df_dash[df_dash["Alama (%)"] >= 50.0])
+        wastani_alama = df_dash["Alama (%)"].mean()
+
+        d1, d2 = st.columns(2)
+        d1.metric("Jumla ya Kada", jumla_kada)
+        d2.metric("Wasailiwa Wote", jumla_watu)
+
+        d3, d4 = st.columns(2)
+        d3.metric("Waliofaulu (≥50%)", waliofaulu_jumla)
+        d4.metric("Wastani (%)", f"{wastani_alama:.1f}%")
+
+        st.markdown("**📈 Idadi ya Wasailiwa Kwa Kada:**")
+        takwimu_kada = df_dash.groupby("Kada")["Namba"].count()
+        st.bar_chart(takwimu_kada, height=200)
+# =========================================================================
+
 st.markdown('<div class="kichwa-kijani">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
 st.markdown('<div class="maelezo-kijani">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
 
@@ -136,35 +186,9 @@ if wasailiwa_kada:
     df_sasa["Alama (%)"] = pd.to_numeric(df_sasa["Alama (%)"], errors="coerce").fillna(0.0)
     df_sasa = df_sasa.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
     df_sasa.insert(0, "Nafasi", df_sasa["Alama (%)"].rank(ascending=False, method="min").astype(int))
-    df_sasa["Hali"] = df_sasa["Alama (%)"].apply(lambda x: "AMEFAULU" if x >= pass_mark else "AMEFELI")
 
-t1, t2, t3, t4 = st.tabs(["✍️ Ingiza Msailiwa", "📤 Pakia Faili", "🗄️ Kumbukumbu", "🗃️ Kazidata (Condition)"])
-
-with t1:
-    if st.session_state.ujumbe_mpya:
-        st.success(st.session_state.ujumbe_mpya)
-        st.session_state.ujumbe_mpya = ""
-    with st.form("fomu_usaili", clear_on_submit=True):
-        st.caption(f"Jaza taarifa za msailiwa wa kada ya **{kada_safi}** kisha ubofye kuhifadhi.")
-        a1, a2 = st.columns(2)
-        namba = a1.text_input("Namba ya Usaili:", placeholder="Mfano: PSRS/2026/001")
-        jina = a2.text_input("Jina Kamili la Msailiwa:", placeholder="Mfano: JUMA BAKARI JUMA")
-        a3, a4 = st.columns(2)
-        jinsia = a3.selectbox("Jinsia:", ["ME", "KE"])
-        alama = a4.number_input("Alama Aliyopata (%):", 0.0, 100.0, 50.0, 0.5)
-        if st.form_submit_button("➕ Hifadhi Matokeo", type="primary", use_container_width=True):
-            n_s, j_s = namba.strip().upper(), jina.strip().upper()
-            if n_s and j_s:
-                if n_s in {m["Namba"] for m in wasailiwa_kada}: st.error(f"⚠️ Namba **{n_s}** tayari ipo!")
-                else:
-                    st.session_state.wasailiwa.append({"Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia, "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)})
-                    hifadhi(st.session_state.wasailiwa, F_DATA)
-                    st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameingizwa kwenye jedwali la **{kada_safi}**!"
-                    st.rerun()
-            else: st.warning("⚠️ Jaza Namba na Jina la msailiwa.")
-    if not df_sasa.empty:
-        st.markdown(f"**📋 Jedwali la Wasailiwa ({kada_safi} - {len(df_sasa)}):**")
-        st.dataframe(df_sasa, use_container_width=True, hide_index=True)
+### SEHEMU YA 2 (Nakili hii yote na uibandike chini ya Sehemu ya 1):
+```python
 with t2:
     b1, b2 = st.columns([2.5, 1.5])
     b1.info(f"Safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)** (Kada: **{kada_safi}**)")
