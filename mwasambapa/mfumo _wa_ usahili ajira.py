@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
-import os, io
+import os
+import io
 from datetime import date
 
 st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", layout="centered")
@@ -24,7 +25,6 @@ div.stButton > button, div.stDownloadButton > button, div.stFormSubmitButton > b
 }
 div.stButton > button *, div.stDownloadButton > button *, div.stFormSubmitButton > button * { color: #FFFFFF !important; }
 div.stButton > button[kind="secondary"] *, div.stDownloadButton > button[kind="secondary"] * { color: #006400 !important; }
-/* Mitindo ya Vichupo (Tabs) kuwa Vitufe Vyeusi (Black Buttons) */
 div[data-baseweb="tab-list"] {
     gap: 8px !important;
     flex-wrap: wrap !important;
@@ -49,20 +49,27 @@ button[data-baseweb="tab"][aria-selected="true"] {
 </style>
 """, unsafe_allow_html=True)
 
-F_DATA, F_HIFADHI, F_KAZIDATA = "matokeo_usaili.csv", "kumbukumbu_zote.csv", "kazidata_ufaulu.csv"
+F_DATA = "matokeo_usaili.csv"
+F_HIFADHI = "kumbukumbu_zote.csv"
+F_KAZIDATA = "kazidata_ufaulu.csv"
 EXCEL_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 def pakia(f):
     if os.path.exists(f) and os.path.getsize(f) > 0:
-        try: return pd.read_csv(f).to_dict("records")
-        except Exception: pass
-    return list()
+        try:
+            return pd.read_csv(f).to_dict("records")
+        except Exception:
+            pass
+    return []
 
 def hifadhi(d, f):
     try:
-        if len(d) > 0: pd.DataFrame(d).to_csv(f, index=False)
-        elif os.path.exists(f): os.remove(f)
-    except Exception: pass
+        if len(d) > 0:
+            pd.DataFrame(d).to_csv(f, index=False)
+        elif os.path.exists(f):
+            os.remove(f)
+    except Exception:
+        pass
 
 def tengeneza_excel_kada(df_w, df_f, kichwa):
     out = io.BytesIO()
@@ -89,8 +96,14 @@ def tengeneza_excel_zote(df_k, kichwa="MATOKEO YA KADA"):
 
 def tengeneza_template():
     out = io.BytesIO()
-    df_t = pd.DataFrame({"Namba": ["PSRS/2026/001"], "Jina Kamili": ["JUMA BAKARI JUMA"], "Jinsia": ["ME"], "Alama (%)": [78.5]})
-    with pd.ExcelWriter(out, engine="openpyxl") as w: df_t.to_excel(w, index=False, sheet_name="Kiolezo")
+    df_t = pd.DataFrame({
+        "Namba": ["PSRS/2026/001"],
+        "Jina Kamili": ["JUMA BAKARI JUMA"],
+        "Jinsia": ["ME"],
+        "Alama (%)": [78.5]
+    })
+    with pd.ExcelWriter(out, engine="openpyxl") as w:
+        df_t.to_excel(w, index=False, sheet_name="Kiolezo")
     return out.getvalue()
 
 def onyesha_majedwali(df_src, prefix):
@@ -98,15 +111,34 @@ def onyesha_majedwali(df_src, prefix):
         rangi = "#0047AB" if idx % 2 == 0 else "#6A0DAD"
         bg = "#F0F5FF" if idx % 2 == 0 else "#F8F0FF"
         html_tbl = k_df.to_html(index=False, border=0)
-        st.markdown(f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;"><div style="color:#006400 !important;font-weight:900;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div><style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}.{prefix}-{idx} th{{background-color:{rangi};color:#FFF !important;font-weight:900;padding:8px;text-align:left;}}.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#006400 !important;font-weight:800;}}</style><div class="{prefix}-{idx}">{html_tbl}</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="border:4px solid {rangi};border-radius:12px;padding:12px;background:{bg};margin-bottom:14px;overflow-x:auto;">'
+            f'<div style="color:#006400 !important;font-weight:900;margin-bottom:8px;">📌 KADA: {k_jina} ({len(k_df)} Wasailiwa)</div>'
+            f'<style>.{prefix}-{idx} table{{width:100%;border-collapse:collapse;background:#FFF;font-size:0.88rem;}}'
+            f'.{prefix}-{idx} th{{background-color:{rangi};color:#FFF !important;font-weight:900;padding:8px;text-align:left;}}'
+            f'.{prefix}-{idx} td{{padding:7px 8px;border-bottom:1px solid #E0E0E0;color:#006400 !important;font-weight:800;}}</style>'
+            f'<div class="{prefix}-{idx}">{html_tbl}</div></div>',
+            unsafe_allow_html=True
+        )
 
-for k_st, d_val in [("wasailiwa", pakia(F_DATA)), ("kumbukumbu", pakia(F_HIFADHI)), ("kazidata", pakia(F_KAZIDATA)), ("u_key", 0), ("ujumbe_mpya", "")]:
-    if k_st not in st.session_state: st.session_state[k_st] = d_val
+for k_st, d_val in [
+    ("wasailiwa", pakia(F_DATA)),
+    ("kumbukumbu", pakia(F_HIFADHI)),
+    ("kazidata", pakia(F_KAZIDATA)),
+    ("u_key", 0),
+    ("ujumbe_mpya", "")
+]:
+    if k_st not in st.session_state:
+        st.session_state[k_st] = d_val
 
 st.markdown('<div class="kichwa-kijani">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
 st.markdown('<div class="maelezo-kijani">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
 
-kada_zilizopo = sorted(list({str(m.get("Kada", "")).strip().upper() for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip()}))
+kada_zilizopo = sorted(list({
+    str(m.get("Kada", "")).strip().upper()
+    for m in st.session_state.wasailiwa
+    if str(m.get("Kada", "")).strip()
+}))
 
 with st.container(border=True):
     st.markdown("**⚙️ Mipangilio ya Usaili (Chagua Kada, Andika Mpya au Ondoa Kada)**")
@@ -116,28 +148,41 @@ with st.container(border=True):
     if chaguo_kada != "➕ Andika Kada Mpya...":
         col_del.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
         if col_del.button("🗑️ Ondoa Kada Hii", use_container_width=True):
-            st.session_state.wasailiwa = [m for m in st.session_state.wasailiwa if str(m.get("Kada", "")).strip().upper() != chaguo_kada]
+            st.session_state.wasailiwa = [
+                m for m in st.session_state.wasailiwa
+                if str(m.get("Kada", "")).strip().upper() != chaguo_kada
+            ]
             hifadhi(st.session_state.wasailiwa, F_DATA)
             st.session_state.ujumbe_mpya = f"🗑️ Kada ya **{chaguo_kada}** imeondolewa!"
             st.rerun()
+
     c1, c2, c3 = st.columns([2, 1.5, 1.5])
-    kada = c1.text_input("Andika Jina la Kada Mpya:", value="Afisa TEHAMA II", placeholder="Mfano: WALIMU, TEHAMA") if chaguo_kada == "➕ Andika Kada Mpya..." else c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
+    if chaguo_kada == "➕ Andika Kada Mpya...":
+        kada = c1.text_input("Andika Jina la Kada Mpya:", value="Afisa TEHAMA II", placeholder="Mfano: WALIMU, TEHAMA")
+    else:
+        kada = c1.text_input("Kada Iliyochaguliwa:", value=chaguo_kada)
+
     tarehe_u = c2.date_input("Chagua Tarehe:", value=date.today())
     pass_mark = c3.number_input("Alama ya Ufaulu (%):", 1.0, 100.0, 50.0, 1.0)
     t_str = tarehe_u.strftime("%d/%m/%Y")
     kada_safi = kada.strip().upper() or "KADA ISIYOTAJWA"
 
-wasailiwa_kada = [m for m in st.session_state.wasailiwa if str(m.get("Kada", kada_safi)).strip().upper() == kada_safi]
+wasailiwa_kada = [
+    m for m in st.session_state.wasailiwa
+    if str(m.get("Kada", kada_safi)).strip().upper() == kada_safi
+]
 
 df_sasa = pd.DataFrame()
 if wasailiwa_kada:
     df_sasa = pd.DataFrame(wasailiwa_kada)
-    if "Tarehe" not in df_sasa.columns: df_sasa["Tarehe"] = t_str
+    if "Tarehe" not in df_sasa.columns:
+        df_sasa["Tarehe"] = t_str
     df_sasa["Kada"] = kada_safi
     df_sasa["Alama (%)"] = pd.to_numeric(df_sasa["Alama (%)"], errors="coerce").fillna(0.0)
     df_sasa = df_sasa.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
     df_sasa.insert(0, "Nafasi", df_sasa["Alama (%)"].rank(ascending=False, method="min").astype(int))
     df_sasa["Hali"] = df_sasa["Alama (%)"].apply(lambda x: "AMEFAULU" if x >= pass_mark else "AMEFELI")
+
 t1, t2, t3, t4 = st.tabs(["✍️ Ingiza Msailiwa", "📤 Pakia Faili", "🗄️ Kumbukumbu", "🗃️ Kazidata (Condition)"])
 
 with t1:
@@ -155,17 +200,16 @@ with t1:
         if st.form_submit_button("➕ Hifadhi Matokeo", type="primary", use_container_width=True):
             n_s, j_s = namba.strip().upper(), jina.strip().upper()
             if n_s and j_s:
-                if n_s in {m["Namba"] for m in wasailiwa_kada}: st.error(f"⚠️ Namba **{n_s}** tayari ipo!")
+                if n_s in {m["Namba"] for m in wasailiwa_kada}:
+                    st.error(f"⚠️ Namba **{n_s}** tayari ipo!")
                 else:
-                    st.session_state.wasailiwa.append({"Namba": n_s, "Jina Kamili": j_s, "Jinsia": jinsia, "Kada": kada_safi, "Tarehe": t_str, "Alama (%)": float(alama)})
+                    st.session_state.wasailiwa.append({
+                        "Namba": n_s,
+                        "Jina Kamili": j_s,
+                        "Jinsia": jinsia,
+                        "Kada": kada_safi,
+                        "Tarehe": t_str,
+                        "Alama (%)": float(alama)
+                    })
                     hifadhi(st.session_state.wasailiwa, F_DATA)
                     st.session_state.ujumbe_mpya = f"✅ **{j_s}** ({n_s}) ameingizwa kwenye jedwali la **{kada_safi}**!"
-                    st.rerun()
-            else: st.warning("⚠️ Jaza Namba na Jina la msailiwa.")
-    if not df_sasa.empty:
-        st.markdown(f"**📋 Jedwali la Wasailiwa ({kada_safi} - {len(df_sasa)}):**")
-        st.dataframe(df_sasa, use_container_width=True, hide_index=True)
-
-with t2:
-    b1, b2 = st.columns([2.5, 1.5])
-    b1.info(f"Safu: **Namba**, **Jina Kamili**, **Jinsia**, **Alama (%)** (Kada: **{kada_safi}**)")
