@@ -175,3 +175,110 @@ with t2:
                 else: st.warning("⚠️ Hakuna wasailiwa wapya; namba zote zipo.")
             else: st.error("⚠️ Faili halina safu sahihi (Namba, Jina Kamili, Alama (%)).")
         except Exception as e: st.error(f"Hitilafu: {e}")
+with t3:
+    if not st.session_state.kumbukumbu: st.info("Bado hakuna taarifa zilizohifadhiwa kwenye Kumbukumbu.")
+    else:
+        df_k = pd.DataFrame(st.session_state.kumbukumbu)
+        tk = st.text_input("🔍 Tafuta Kwenye Kumbukumbu:", placeholder="Mfano: JUMA, WALIMU, TEHAMA...")
+        df_ko = df_k[df_k.apply(lambda r: r.astype(str).str.contains(tk, case=False, regex=False, na=False).any(), axis=1)] if tk else df_k
+        if df_ko.empty: st.warning("Hakuna matokeo yanayolingana.")
+        else:
+            st.markdown(f"**📋 Jedwali Kuu la Kumbukumbu ({len(df_ko)} Wasailiwa):**")
+            st.dataframe(df_ko, use_container_width=True, hide_index=True)
+            if "Kada" in df_ko.columns: onyesha_majedwali(df_ko, "tbl")
+        if "Kada" in df_k.columns:
+            with st.expander("🗑️ Ondoa Kada Moja Kwenye Kumbukumbu"):
+                ch_k_kada = st.selectbox("Chagua kada:", sorted(df_k["Kada"].dropna().unique().tolist()))
+                if st.button("Ondoa Kada Hii Kwenye Kumbukumbu"):
+                    st.session_state.kumbukumbu = [k for k in st.session_state.kumbukumbu if k.get("Kada") != ch_k_kada]
+                    hifadhi(st.session_state.kumbukumbu, F_HIFADHI)
+                    st.rerun()
+        k1, k2 = st.columns(2)
+        k1.download_button("📗 Pakua Kumbukumbu (Excel)", tengeneza_excel_zote(df_k), "Kumbukumbu_Kada_Zote.xlsx", EXCEL_MIME, type="primary", use_container_width=True)
+        if k2.button("🗑️ Futa Kumbukumbu Zote", use_container_width=True):
+            st.session_state.kumbukumbu = list()
+            hifadhi(list(), F_HIFADHI)
+            st.rerun()
+
+with t4:
+    with st.container(border=True):
+        c_min, c_max = st.columns(2)
+        a_min = c_min.number_input("Alama ya Chini (%):", 0.0, 100.0, 50.0, 0.5, key="kd_min")
+        a_max = c_max.number_input("Alama ya Juu (%):", 0.0, 100.0, 60.0, 0.5, key="kd_max")
+        bk1, bk2 = st.columns(2)
+        if bk1.button(f"📥 Ingiza {kada_safi} ({a_min}% - {a_max}%)", type="primary", use_container_width=True):
+            if df_sasa.empty: st.warning(f"⚠️ Hakuna wasailiwa kwenye **{kada_safi}**.")
+            elif a_min > a_max: st.error("⚠️ Alama ya chini haiwezi kuwa kubwa kuliko ya juu!")
+            else:
+                w_chag = df_sasa[(df_sasa["Alama (%)"] >= a_min) & (df_sasa["Alama (%)"] <= a_max)].copy()
+                if w_chag.empty: st.warning(f"⚠️ Hakuna msailiwa wa **{kada_safi}** kati ya {a_min}% na {a_max}%.")
+                else:
+                    w_chag = w_chag.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
+                    w_chag["Nafasi Kazidata"], w_chag["Sharti"] = w_chag["Alama (%)"].rank(ascending=False, method="min").astype(int), f"{a_min}% - {a_max}%"
+                    rek_kd = w_chag[["Nafasi Kazidata", "Kada", "Tarehe", "Namba", "Jina Kamili", "Jinsia", "Alama (%)", "Sharti"]].to_dict("records")
+                    f_kd = {(x["Kada"], x["Namba"]) for x in rek_kd}
+                    st.session_state.kazidata = [k for k in st.session_state.kazidata if (k.get("Kada"), k.get("Namba")) not in f_kd] + rek_kd
+                    hifadhi(st.session_state.kazidata, F_KAZIDATA)
+                    st.rerun()
+        if bk2.button(f"📥 Ingiza KADA ZOTE ({a_min}% - {a_max}%)", use_container_width=True):
+            if not st.session_state.wasailiwa: st.warning("⚠️ Hakuna wasailiwa walioingizwa bado.")
+            elif a_min > a_max: st.error("⚠️ Alama ya chini haiwezi kuwa kubwa kuliko ya juu!")
+            else:
+                df_all = pd.DataFrame(st.session_state.wasailiwa)
+                df_all["Alama (%)"] = pd.to_numeric(df_all["Alama (%)"], errors="coerce").fillna(0.0)
+                if "Tarehe" not in df_all.columns: df_all["Tarehe"] = t_str
+                w_all = df_all[(df_all["Alama (%)"] >= a_min) & (df_all["Alama (%)"] <= a_max)].copy()
+                if w_all.empty: st.warning(f"⚠️ Hakuna msailiwa yeyote kati ya {a_min}% na {a_max}%.")
+                else:
+                    rek_zote = list()
+                    for k_name, k_grp in w_all.groupby("Kada"):
+                        k_grp = k_grp.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
+                        k_grp["Nafasi Kazidata"], k_grp["Sharti"] = k_grp["Alama (%)"].rank(ascending=False, method="min").astype(int), f"{a_min}% - {a_max}%"
+                        rek_zote.extend(k_grp[["Nafasi Kazidata", "Kada", "Tarehe", "Namba", "Jina Kamili", "Jinsia", "Alama (%)", "Sharti"]].to_dict("records"))
+                    f_kd = {(x["Kada"], x["Namba"]) for x in rek_zote}
+                    st.session_state.kazidata = [k for k in st.session_state.kazidata if (k.get("Kada"), k.get("Namba")) not in f_kd] + rek_zote
+                    hifadhi(st.session_state.kazidata, F_KAZIDATA)
+                    st.rerun()
+    if not st.session_state.kazidata: st.info("Kazidata bado haina wasailiwa.")
+    else:
+        df_kd = pd.DataFrame(st.session_state.kazidata)
+        df_kd["Alama (%)"] = pd.to_numeric(df_kd["Alama (%)"], errors="coerce").fillna(0.0)
+        df_kd = df_kd.sort_values(by=["Kada", "Alama (%)", "Jina Kamili"], ascending=[True, False, True]).reset_index(drop=True)
+        st.markdown(f"**📋 Jedwali Kuu la Kazidata ({len(df_kd)} Wasailiwa):**")
+        st.dataframe(df_kd, use_container_width=True, hide_index=True)
+        onyesha_majedwali(df_kd, "kd")
+        kd1, kd2 = st.columns(2)
+        kd1.download_button("📗 Pakua Kazidata Yote (Excel)", tengeneza_excel_zote(df_kd, "KAZIDATA YA KADA"), "Kazidata_Ufaulu_Kada.xlsx", EXCEL_MIME, type="primary", use_container_width=True)
+        if kd2.button("🗑️ Futa Kazidata Yote", use_container_width=True):
+            st.session_state.kazidata = list()
+            hifadhi(list(), F_KAZIDATA)
+            st.rerun()
+
+st.divider()
+if df_sasa.empty: st.info(f"Bado hakuna matokeo kwa kada ya **{kada_safi}**.")
+else:
+    faulu, feli = df_sasa[df_sasa["Alama (%)"] >= pass_mark], df_sasa[df_sasa["Alama (%)"] < pass_mark]
+    st.subheader(f"📊 Matokeo: {kada_safi} ({t_str})")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Jumla", len(df_sasa)); m2.metric("Waliofaulu (✅)", len(faulu)); m3.metric("Waliofeli (❌)", len(feli))
+    tf = st.text_input("🔍 Tafuta Msailiwa:", placeholder="Jina au Namba...")
+    df_o = df_sasa[df_sasa["Jina Kamili"].str.contains(tf, case=False, regex=False, na=False) | df_sasa["Namba"].str.contains(tf, case=False, regex=False, na=False)] if tf else df_sasa
+    w1, w2, w3 = st.tabs([f"📋 Orodha Kuu ({len(df_o)})", f"✅ Waliofaulu ({len(faulu)})", f"❌ Waliofeli ({len(feli)})"])
+    with w1: st.dataframe(df_o, use_container_width=True, hide_index=True)
+    with w2: st.dataframe(faulu, use_container_width=True, hide_index=True)
+    with w3: st.dataframe(feli, use_container_width=True, hide_index=True)
+    with st.expander("✏️ Futa Msailiwa Mmoja"):
+        ch = st.selectbox("Chagua msailiwa:", df_sasa["Namba"] + " - " + df_sasa["Jina Kamili"])
+        if st.button("Futa Huyu Tu"):
+            st.session_state.wasailiwa = [m for m in st.session_state.wasailiwa if not (m["Namba"] == ch.split(" - ")[0] and str(m.get("Kada", "")).strip().upper() == kada_safi)]
+            hifadhi(st.session_state.wasailiwa, F_DATA)
+            st.rerun()
+    r1, r2 = st.columns(2)
+    if r1.button("🗄️ Hifadhi Kwenye Kumbukumbu", use_container_width=True):
+        rek = df_sasa[["Tarehe", "Kada", "Nafasi", "Namba", "Jina Kamili", "Jinsia", "Alama (%)", "Hali"]].to_dict("records")
+        zilizopo = {(str(r.get("Kada")), str(r.get("Namba")), str(r.get("Tarehe"))) for r in st.session_state.kumbukumbu}
+        wapya_k = [r for r in rek if (str(r.get("Kada")), str(r.get("Namba")), str(r.get("Tarehe"))) not in zilizopo]
+        st.session_state.kumbukumbu.extend(wapya_k)
+        hifadhi(st.session_state.kumbukumbu, F_HIFADHI)
+        st.success(f"✅ Rekodi {len(wapya_k)} zimehifadhiwa!") if wapya_k else st.info("ℹ️ Tayari zipo kwenye Kumbukumbu.")
+    r2.download_button("📊 Pakua Ripoti (Excel)", tengeneza_excel_kada(df_sasa, faulu, f"MATOKEO YA USAILI - {kada_safi} | TAREHE: {t_str}"), f"Matokeo_{kada_safi.replace(' ', '_')}_{tarehe_u.strftime('%Y%m%d')}.xlsx", EXCEL_MIME, type="primary", use_container_width=True)
