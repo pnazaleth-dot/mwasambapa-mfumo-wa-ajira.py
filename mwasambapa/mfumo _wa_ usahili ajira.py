@@ -2,12 +2,13 @@ import streamlit as st
 import pandas as pd
 import os, io
 from datetime import date
+from PIL import Image
 
 st.set_page_config(page_title="Mfumo wa Matokeo ya Usaili", page_icon="📋", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""<style>
 .block-container { border: 6px solid #0047AB; border-radius: 16px; padding: 2rem 1.8rem !important; margin: 1.5rem auto; background: #FFF; box-shadow: 0 6px 20px rgba(0,71,171,0.18); }
-section[data-testid="stSidebar"] > div:first-child { border: 6px solid #0047AB !important; border-radius: 16px !important; margin: 12px 0 12px 12px !important; padding: 1rem !important; background-color: #FFFFFF !important; box-shadow: 0 6px 20px rgba(0, 71, 171, 0.18) !important; }
+section[data-testid="stSidebar"] > div:first-child { border: 5px solid #0047AB !important; border-radius: 16px !important; margin: 10px 0 10px 10px !important; padding: 0.8rem !important; background-color: #FFFFFF !important; box-shadow: 0 6px 20px rgba(0, 71, 171, 0.18) !important; }
 .block-container, .block-container p, .block-container span, .block-container label, .block-container h1, .block-container h2, .block-container h3, .block-container div, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] { color: #006400 !important; font-weight: 800 !important; }
 .kichwa-kijani { color: #006400 !important; font-size: 2rem; font-weight: 900 !important; margin-bottom: 0; line-height: 1.2; }
 .maelezo-kijani { color: #008000 !important; font-size: 0.95rem; font-weight: 800 !important; margin: 4px 0 18px 0; }
@@ -21,19 +22,27 @@ button[data-baseweb="tab"][aria-selected="true"] { background-color: #000000 !im
 </style>""", unsafe_allow_html=True)
 
 F_DATA, F_HIFADHI, F_KAZIDATA = "matokeo_usaili.csv", "kumbukumbu_zote.csv", "kazidata_ufaulu.csv"
+F_PIC, F_PROF = "profile_pic.jpg", "profile_info.csv"
 EXCEL_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 def pakia(f):
     if os.path.exists(f) and os.path.getsize(f) > 0:
         try: return pd.read_csv(f).to_dict("records")
         except Exception: pass
-    return list()
+    return []
 
 def hifadhi(d, f):
     try:
         if len(d) > 0: pd.DataFrame(d).to_csv(f, index=False)
         elif os.path.exists(f): os.remove(f)
     except Exception: pass
+
+def hifadhi_picha_ndogo(file_obj, dest_path):
+    img = Image.open(file_obj)
+    if img.mode in ("RGBA", "P"):
+        img = img.convert("RGB")
+    img.thumbnail((250, 250))
+    img.save(dest_path, format="JPEG", quality=75, optimize=True)
 
 def tengeneza_excel_kada(df_w, df_f, kichwa):
     out = io.BytesIO()
@@ -72,27 +81,49 @@ def onyesha_majedwali(df_src, prefix):
 for k_st, d_val in [("wasailiwa", pakia(F_DATA)), ("kumbukumbu", pakia(F_HIFADHI)), ("kazidata", pakia(F_KAZIDATA)), ("u_key", 0), ("ujumbe_mpya", "")]:
     if k_st not in st.session_state: st.session_state[k_st] = d_val
 with st.sidebar:
-    st.markdown('<div style="border:3px solid #0047AB;border-radius:12px;padding:10px;background:#F0F5FF;margin-bottom:10px;"><h3 style="color:#0047AB !important;margin:0;">👤 Wasifu (Profile)</h3></div>', unsafe_allow_html=True)
-    picha_prof = st.file_uploader("Badili Picha:", type=["png", "jpg", "jpeg"], key="prof_pic")
-    if picha_prof: st.image(picha_prof, width=100)
-    else: st.markdown('<div style="width:80px;height:80px;border-radius:50%;background:#0047AB;color:#FFF !important;border:3px solid #006400;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:8px;">👨‍💼</div>', unsafe_allow_html=True)
-    jina_ms = st.text_input("Jina la Msimamizi:", value="Paul MWASAMBAPA")
-    cheo_ms = st.text_input("Cheo / Idara:", value="Mchambuzi wa Usaili (PSRS)")
-    st.caption(f"🟢 **{jina_ms}** ({cheo_ms})")
+    prof_data = pakia(F_PROF)
+    def_jina = prof_data[0]["Jina"] if prof_data else "Paul MWASAMBAPA"
+    def_cheo = prof_data[0]["Cheo"] if prof_data else "Mchambuzi wa Usaili"
+
+    st.markdown('<div style="border:2px solid #0047AB;border-radius:10px;padding:8px;background:#F0F5FF;margin-bottom:8px;text-align:center;"><span style="color:#0047AB !important;font-weight:900;font-size:0.95rem;">👤 WASIFU (PROFILE)</span></div>', unsafe_allow_html=True)
+    
+    c_p1, c_p2 = st.columns([1, 2])
+    with c_p1:
+        if os.path.exists(F_PIC):
+            st.image(F_PIC, width=65)
+        else:
+            st.markdown('<div style="width:58px;height:58px;border-radius:50%;background:#0047AB;color:#FFF !important;border:2px solid #006400;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">👨‍💼</div>', unsafe_allow_html=True)
+    with c_p2:
+        st.markdown(f"<div style='font-size:0.88rem;line-height:1.2;margin-top:4px;'><b>{def_jina}</b><br><span style='font-size:0.78rem;color:#008000;'>{def_cheo}</span></div>", unsafe_allow_html=True)
+
+    with st.expander("✏️ Badili Picha / Taarifa"):
+        picha_prof = st.file_uploader("Pakia Picha:", type=["png", "jpg", "jpeg"], key="prof_pic")
+        if picha_prof is not None:
+            hifadhi_picha_ndogo(picha_prof, F_PIC)
+            st.rerun()
+        jina_ms = st.text_input("Jina:", value=def_jina)
+        cheo_ms = st.text_input("Cheo:", value=def_cheo)
+        if jina_ms != def_jina or cheo_ms != def_cheo:
+            hifadhi([{"Jina": jina_ms, "Cheo": cheo_ms}], F_PROF)
+            st.rerun()
+        if os.path.exists(F_PIC) and st.button("🗑️ Ondoa Picha", use_container_width=True):
+            os.remove(F_PIC)
+            st.rerun()
+
     st.divider()
-    st.markdown("## 📊 Dashibodi ya Jumla")
+    st.markdown("### 📊 Dashibodi")
     if not st.session_state.wasailiwa: st.info("Ingiza wasailiwa kuona dashibodi.")
     else:
         df_d = pd.DataFrame(st.session_state.wasailiwa)
         df_d["Alama (%)"] = pd.to_numeric(df_d["Alama (%)"], errors="coerce").fillna(0.0)
         if "Kada" not in df_d.columns: df_d["Kada"] = "KADA"
         d1, d2 = st.columns(2)
-        d1.metric("Jumla ya Kada", df_d["Kada"].nunique())
-        d2.metric("Wasailiwa Wote", len(df_d))
+        d1.metric("Kada", df_d["Kada"].nunique())
+        d2.metric("Wasailiwa", len(df_d))
         d3, d4 = st.columns(2)
-        d3.metric("Waliofaulu (≥50%)", len(df_d[df_d["Alama (%)"] >= 50.0]))
-        d4.metric("Wastani (%)", f"{df_d['Alama (%)'].mean():.1f}%")
-        st.bar_chart(df_d.groupby("Kada")["Namba"].count(), height=180)
+        d3.metric("Faulu (≥50%)", len(df_d[df_d["Alama (%)"] >= 50.0]))
+        d4.metric("Wastani", f"{df_d['Alama (%)'].mean():.1f}%")
+        st.bar_chart(df_d.groupby("Kada")["Namba"].count(), height=150)
 
 st.markdown('<div class="kichwa-kijani">📋 Mfumo wa Kupanga Matokeo ya Usaili</div>', unsafe_allow_html=True)
 st.markdown('<div class="maelezo-kijani">✨ Paul MWASAMBAPA designer | Mfumo wa Kuchakata Matokeo (Ajira Portal)</div>', unsafe_allow_html=True)
@@ -196,8 +227,8 @@ with t3:
         k1, k2 = st.columns(2)
         k1.download_button("📗 Pakua Kumbukumbu (Excel)", tengeneza_excel_zote(df_k), "Kumbukumbu_Kada_Zote.xlsx", EXCEL_MIME, type="primary", use_container_width=True)
         if k2.button("🗑️ Futa Kumbukumbu Zote", use_container_width=True):
-            st.session_state.kumbukumbu = list()
-            hifadhi(list(), F_HIFADHI)
+            st.session_state.kumbukumbu = []
+            hifadhi([], F_HIFADHI)
             st.rerun()
 
 with t4:
@@ -230,7 +261,7 @@ with t4:
                 w_all = df_all[(df_all["Alama (%)"] >= a_min) & (df_all["Alama (%)"] <= a_max)].copy()
                 if w_all.empty: st.warning(f"⚠️ Hakuna msailiwa yeyote kati ya {a_min}% na {a_max}%.")
                 else:
-                    rek_zote = list()
+                    rek_zote = []
                     for k_name, k_grp in w_all.groupby("Kada"):
                         k_grp = k_grp.sort_values(by=["Alama (%)", "Jina Kamili"], ascending=[False, True]).reset_index(drop=True)
                         k_grp["Nafasi Kazidata"], k_grp["Sharti"] = k_grp["Alama (%)"].rank(ascending=False, method="min").astype(int), f"{a_min}% - {a_max}%"
@@ -250,8 +281,8 @@ with t4:
         kd1, kd2 = st.columns(2)
         kd1.download_button("📗 Pakua Kazidata Yote (Excel)", tengeneza_excel_zote(df_kd, "KAZIDATA YA KADA"), "Kazidata_Ufaulu_Kada.xlsx", EXCEL_MIME, type="primary", use_container_width=True)
         if kd2.button("🗑️ Futa Kazidata Yote", use_container_width=True):
-            st.session_state.kazidata = list()
-            hifadhi(list(), F_KAZIDATA)
+            st.session_state.kazidata = []
+            hifadhi([], F_KAZIDATA)
             st.rerun()
 
 st.divider()
